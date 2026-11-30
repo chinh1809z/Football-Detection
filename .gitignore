@@ -1,0 +1,16 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Dataset
+datasets/raw/
+datasets/processed/
+
+# Training outputs
+runs/
+weights/
+outputs/
+
+# IDE
+.idea/
