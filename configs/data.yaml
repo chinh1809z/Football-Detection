@@ -1,0 +1,10 @@
+path: D:/PycharmProjects/Football-Detection/datasets/processed
+
+train: images/train
+val: images/val
+
+nc: 2
+
+names:
+  0: player
+  1: ball
