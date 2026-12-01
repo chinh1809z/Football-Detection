@@ -1,16 +1,59 @@
-# Python
-.venv/
-__pycache__/
-*.pyc
 
+# ==============================
+# Python
+# ==============================
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# ==============================
+# Environment / Secrets
+# ==============================
+.env
+.env.*
+
+# ==============================
 # Dataset
+# ==============================
 datasets/raw/
 datasets/processed/
 
-# Training outputs
-runs/
+# ==============================
+# Model Weights
+# ==============================
+*.pt
+*.pth
+*.onnx
+*.engine
 weights/
-outputs/
 
-# IDE
+# ==============================
+# Training Outputs
+# ==============================
+runs/
+outputs/
+*.log
+.cache/
+
+# ==============================
+# Notebooks
+# ==============================
+.ipynb_checkpoints/
+
+# ==============================
+# Video / Test Data
+# ==============================
+*.mp4
+*.avi
+*.mov
+
+# ==============================
+# IDE / OS
+# ==============================
 .idea/
+.vscode/
+.DS_Store
+Thumbs.db
