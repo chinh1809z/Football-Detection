@@ -34,7 +34,6 @@ weights/
 # Training Outputs
 # ==============================
 runs/
-outputs/
 *.log
 .cache/
 
@@ -46,9 +45,8 @@ outputs/
 # ==============================
 # Video / Test Data
 # ==============================
-*.mp4
-*.avi
-*.mov
+test_images/
+test_videos/
 
 # ==============================
 # IDE / OS
