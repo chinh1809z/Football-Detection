@@ -4,8 +4,9 @@ if __name__ == '__main__':
     model = YOLO("runs/detect/train/weights/best.pt")
 
     model.predict(
-        source = "datasets/processed/images/val",
+        source = "test_images/football.jpg",
         imgsz = 640,
         conf = 0.25,
-        save = True
+        save = True,
+        project = "outputs/images"
     )

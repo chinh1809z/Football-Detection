@@ -8,7 +8,5 @@ if __name__ == '__main__':
         imgsz = 640,
         conf = 0.25,
         save = True,
-        project="outputs/videos",
-        name = "football",
-        exist_ok=True
+        project = "outputs/videos"
     )
