@@ -7,7 +7,7 @@ if __name__ == '__main__':
     model.train(
         data = "configs/data.yaml",
         epochs = 50,
-        imgsz = 640,
-        batch = 8,
+        imgsz = 1280,
+        batch = 4,
         device = 0,
     )
