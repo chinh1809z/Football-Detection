@@ -3,9 +3,7 @@ import random
 import json
 
 
-# =========================
 # Configuration
-# =========================
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -17,10 +15,8 @@ VAL_RATIO = 0.2
 
 RANDOM_SEED = 42
 
-
-# =========================
 # Get valid sequences
-# =========================
+
 
 def get_sequences():
     sequences = []
@@ -50,9 +46,7 @@ def get_sequences():
     return sequences
 
 
-# =========================
 # Split sequences
-# =========================
 
 def split_sequences(sequences):
 
@@ -72,9 +66,7 @@ def split_sequences(sequences):
     }
 
 
-# =========================
 # Save split
-# =========================
 
 def save_split(splits):
 
@@ -91,10 +83,7 @@ def save_split(splits):
             ensure_ascii=False
         )
 
-
-# =========================
 # Main
-# =========================
 
 def main():
 
