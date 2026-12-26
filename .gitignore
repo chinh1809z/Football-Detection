@@ -38,6 +38,15 @@ runs/
 .cache/
 
 # ==============================
+# Experiment Results
+# ==============================
+!experiments/
+!experiments/**/
+!experiments/**/*.png
+!experiments/**/*.csv
+!experiments/**/*.yaml
+
+# ==============================
 # Notebooks
 # ==============================
 .ipynb_checkpoints/
