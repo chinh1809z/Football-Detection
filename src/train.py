@@ -1,7 +1,7 @@
 from ultralytics import YOLO
 
 if __name__ == '__main__':
-    model = YOLO("yolo11n.pt")
+    model = YOLO("yolo11s.pt")
 
     # Training
     model.train(
