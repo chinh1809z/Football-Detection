@@ -18,8 +18,7 @@ __pycache__/
 # ==============================
 # Dataset
 # ==============================
-datasets/raw/
-datasets/processed/
+datasets/
 
 # ==============================
 # Model Weights
