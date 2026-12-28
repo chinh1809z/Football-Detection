@@ -1,13 +1,19 @@
 from ultralytics import YOLO
 
 if __name__ == '__main__':
-    model = YOLO("yolo11s.pt")
+    model = YOLO("runs/detect/train-6/weights/last.pt")
+    model.train(resume=True)
 
-    # Training
-    model.train(
-        data = "configs/data.yaml",
-        epochs = 50,
-        imgsz = 1280,
-        batch = 4,
-        device = 0,
-    )
+# from ultralytics import YOLO
+#
+# if __name__ == '__main__':
+#     model = YOLO("yolo11s.pt")
+#
+#     # Training
+#     model.train(
+#         data = "configs/data.yaml",
+#         epochs = 50,
+#         imgsz = 640,
+#         batch = 8,
+#         device = 0
+#     )
