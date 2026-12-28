@@ -8,41 +8,12 @@ def parse_args():
         description="Football Player and Ball Detection"
     )
 
-    parser.add_argument("--weights",
-        type=str,
-        default="runs/detect/train-3/weights/best.pt",
-        help="Path to model weights"
-    )
-    parser.add_argument(
-        "--source",
-        type=str,
-        default="test_videos/siu.mp4",
-        help="Input video path"
-    )
-    parser.add_argument(
-        "--imgsz",
-        type=int,
-        default=640,
-        help="Inference image size"
-    )
-    parser.add_argument(
-        "--conf",
-        type=float,
-        default=0.25,
-        help="Confidence threshold"
-    )
-    parser.add_argument(
-        "--project",
-        type=str,
-        default="outputs",
-        help="Output directory"
-    )
-    parser.add_argument(
-        "--name",
-        type=str,
-        default="videos",
-        help="Output experiment name"
-    )
+    parser.add_argument("--model", type=str, default="YOLO11s_1280", help="Model name")
+    parser.add_argument("--source", type=str, default="test_videos/siu.mp4", help="Input video path")
+    parser.add_argument("--imgsz", type=int, default=1280, help="Inference image size")
+    parser.add_argument("--conf", type=float, default=0.25, help="Confidence threshold")
+    parser.add_argument("--project", type=str, default="outputs", help="Output directory")
+    parser.add_argument("--name", type=str, default="videos", help="Output experiment name")
 
     return parser.parse_args()
 
@@ -50,20 +21,26 @@ def parse_args():
 def main():
     args = parse_args()
 
-    if not Path(args.weights).is_file():
-        raise FileNotFoundError(f"Model not found: {args.weights}")
+    project_root = Path(__file__).resolve().parent.parent
 
-    if not Path(args.source).is_file():
-        raise FileNotFoundError(f"Video not found: {args.source}")
+    weights = project_root / "runs" / "detect" / args.model / "weights" / "best.pt"
+    source = project_root / args.source
+    output_dir = project_root / args.project
 
-    model = YOLO(args.weights)
+    if not weights.is_file():
+        raise FileNotFoundError(f"Model not found: {weights}")
+
+    if not source.is_file():
+        raise FileNotFoundError(f"Video not found: {source}")
+
+    model = YOLO(str(weights))
 
     model.predict(
-        source=args.source,
+        source=str(source),
         imgsz=args.imgsz,
         conf=args.conf,
         save=True,
-        project=args.project,
+        project=str(output_dir),
         name=args.name,
         show_labels=True,
         show_conf=True,
