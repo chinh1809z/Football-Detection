@@ -9,7 +9,7 @@ def parse_args():
     )
 
     parser.add_argument("--model", type=str, default="YOLO11s_1280", help="Model name")
-    parser.add_argument("--source", type=str, default="test_videos/siu.mp4", help="Input video path")
+    parser.add_argument("--source", type=str, default="test_videos/football.mp4", help="Input video path")
     parser.add_argument("--imgsz", type=int, default=1280, help="Inference image size")
     parser.add_argument("--conf", type=float, default=0.25, help="Confidence threshold")
     parser.add_argument("--project", type=str, default="outputs", help="Output directory")
