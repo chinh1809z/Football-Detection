@@ -2,6 +2,7 @@ path: D:/PycharmProjects/Football-Detection/datasets/processed
 
 train: images/train
 val: images/val
+test: images/test
 
 nc: 2
 
