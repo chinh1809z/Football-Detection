@@ -1,11 +1,18 @@
 import json
 import configparser
-import os
 import shutil
+from pathlib import Path
 
-RAW_DATASET = "../../datasets/raw/train"
-IMAGE_OUTPUT = "../../datasets/processed/images"
-LABEL_OUTPUT = "../../datasets/processed/labels"
+
+# Project paths
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+RAW_ROOT = PROJECT_ROOT / "datasets" / "raw"
+IMAGE_OUTPUT = PROJECT_ROOT / "datasets" / "processed" / "images"
+LABEL_OUTPUT = PROJECT_ROOT / "datasets" / "processed" / "labels"
+
+SPLIT_FILE = PROJECT_ROOT / "configs" / "sequence_split.json"
+
 
 CLASS_MAP = {
     "player team left": 0,
@@ -15,16 +22,16 @@ CLASS_MAP = {
     "ball": 1
 }
 
+
 def create_output_dirs(mode):
-    os.makedirs(os.path.join(IMAGE_OUTPUT, mode), exist_ok=True)
-    os.makedirs(os.path.join(LABEL_OUTPUT, mode), exist_ok=True)
+    (IMAGE_OUTPUT / mode).mkdir(parents=True, exist_ok=True)
+    (LABEL_OUTPUT / mode).mkdir(parents=True, exist_ok=True)
 
 
 def load_splits():
-    with open("../../configs/sequence_split.json", "r", encoding="utf-8") as f:
-        splits = json.load(f)
+    with open(SPLIT_FILE, "r", encoding="utf-8") as f:
+        return json.load(f)
 
-    return splits
 
 def get_image_size(seqinfo_path):
     config = configparser.ConfigParser()
@@ -34,6 +41,7 @@ def get_image_size(seqinfo_path):
     img_height = int(config["Sequence"]["imHeight"])
 
     return img_width, img_height
+
 
 def load_tracklet_classes(gameinfo_path):
     classes = {}
@@ -54,12 +62,12 @@ def load_tracklet_classes(gameinfo_path):
 
     return classes
 
+
 def load_annotations(gt_path, track_classes):
     annotations = {}
 
     with open(gt_path, "r", encoding="utf-8") as f:
         for line in f:
-
             data = line.strip().split(",")
 
             if len(data) < 6:
@@ -78,15 +86,16 @@ def load_annotations(gt_path, track_classes):
 
             class_id = track_classes[track_id]
 
-            if frame_id not in annotations:
-                annotations[frame_id] = []
-
-
-            annotations[frame_id].append((class_id, x_min, y_min, width, height))
+            annotations.setdefault(frame_id, []).append(
+                (class_id, x_min, y_min, width, height)
+            )
 
     return annotations
 
-def convert_bbox_to_yolo(class_id, x_min, y_min, width, height, img_width, img_height):
+
+def convert_bbox_to_yolo(
+    class_id, x_min, y_min, width, height, img_width, img_height
+):
     x_max = x_min + width
     y_max = y_min + height
 
@@ -109,74 +118,138 @@ def convert_bbox_to_yolo(class_id, x_min, y_min, width, height, img_width, img_h
 
     return class_id, x_center, y_center, width, height
 
-def process_sequence(sequence_name, mode):
 
-    sequence_path = os.path.join(RAW_DATASET, sequence_name)
+def process_sequence(sequence_name, source_mode, output_mode):
+    sequence_path = RAW_ROOT / source_mode / sequence_name
 
-    img_dir = os.path.join(sequence_path, "img1")
-    gt_path = os.path.join(sequence_path, "gt/gt.txt")
-    gameinfo_path = os.path.join(sequence_path, "gameinfo.ini")
-    seqinfo_path = os.path.join(sequence_path, "seqinfo.ini")
+    img_dir = sequence_path / "img1"
+    gt_path = sequence_path / "gt" / "gt.txt"
+    gameinfo_path = sequence_path / "gameinfo.ini"
+    seqinfo_path = sequence_path / "seqinfo.ini"
+
+    required_files = [gt_path, gameinfo_path, seqinfo_path]
+
+    for path in required_files:
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing file: {path}")
+
+    if not img_dir.is_dir():
+        raise FileNotFoundError(f"Missing image directory: {img_dir}")
 
     img_width, img_height = get_image_size(seqinfo_path)
 
     track_classes = load_tracklet_classes(gameinfo_path)
     annotations = load_annotations(gt_path, track_classes)
 
-    image_output_dir = os.path.join(IMAGE_OUTPUT, mode)
-    label_output_dir = os.path.join(LABEL_OUTPUT, mode)
+    image_output_dir = IMAGE_OUTPUT / output_mode
+    label_output_dir = LABEL_OUTPUT / output_mode
 
-    image_files = sorted(os.listdir(img_dir))
+    image_files = sorted(
+        p for p in img_dir.iterdir()
+        if p.suffix.lower() in {".jpg", ".jpeg", ".png"}
+    )
 
-    for image_file in image_files:
-        frame_id = int(os.path.splitext(image_file)[0])
+    processed_count = 0
+
+    for image_path in image_files:
+        frame_id = int(image_path.stem)
+
+        # Sample one frame every five frames
         if (frame_id - 1) % 5 != 0:
             continue
-
-        image_path = os.path.join(img_dir, image_file)
 
         annotation = annotations.get(frame_id, [])
 
         yolo_labels = []
+
         for label in annotation:
             class_id, x_min, y_min, width, height = label
 
-            yolo_label = convert_bbox_to_yolo(class_id, x_min, y_min, width, height, img_width, img_height)
+            yolo_label = convert_bbox_to_yolo(
+                class_id,
+                x_min,
+                y_min,
+                width,
+                height,
+                img_width,
+                img_height
+            )
 
             if yolo_label is None:
                 continue
 
             class_id, x_center, y_center, width, height = yolo_label
 
-            yolo_label = (f"{class_id} {x_center:.6f} {y_center:.6f} {width:.6f} {height:.6f}")
+            yolo_labels.append(
+                f"{class_id} {x_center:.6f} {y_center:.6f} "
+                f"{width:.6f} {height:.6f}"
+            )
 
-            yolo_labels.append(yolo_label)
+        new_filename = f"{sequence_name}_{frame_id:06d}"
 
-        new_image_filename = f"{sequence_name}_{frame_id:06d}.jpg"
-        image_output_path = os.path.join(image_output_dir, new_image_filename)
-        shutil.copyfile(image_path, image_output_path)
+        # Copy image while preserving its original extension
+        shutil.copyfile(
+            image_path,
+            image_output_dir / f"{new_filename}{image_path.suffix.lower()}"
+        )
 
-        new_label_filename = f"{sequence_name}_{frame_id:06d}.txt"
-        label_output_path = os.path.join(label_output_dir, new_label_filename)
+        # Save YOLO annotation
+        label_path = label_output_dir / f"{new_filename}.txt"
 
-        with open(label_output_path, "w", encoding="utf-8") as f:
+        with open(label_path, "w", encoding="utf-8") as f:
             for yolo_label in yolo_labels:
                 f.write(yolo_label + "\n")
 
+        processed_count += 1
+
+    print(
+        f"Processed {sequence_name} ({output_mode}): "
+        f"{processed_count} images"
+    )
 
 
-
-if __name__ == '__main__':
+def main():
     splits = load_splits()
 
-    for mode in ["train", "val"]:
-        create_output_dirs(mode)
+    # Process training sequences
+    create_output_dirs("train")
 
-        for sequence_name in splits[mode]:
-            print("Processing sequence: {} {}".format(sequence_name, mode))
-            process_sequence(sequence_name, mode)
+    for sequence_name in splits["train"]:
+        process_sequence(sequence_name, "train", "train")
+
+    # Process validation sequences
+    create_output_dirs("val")
+
+    for sequence_name in splits["val"]:
+        process_sequence(sequence_name, "train", "val")
+
+    # Process the first 10 test sequences
+    test_root = RAW_ROOT / "test"
+
+    if not test_root.is_dir():
+        raise FileNotFoundError(
+            f"Test dataset directory not found: {test_root}"
+        )
+
+    test_sequences = sorted(
+        path.name for path in test_root.iterdir()
+        if path.is_dir() and path.name.startswith("SNMOT-")
+    )[:10]
+
+    if not test_sequences:
+        raise ValueError("No test sequences found.")
+
+    create_output_dirs("test")
+
+    for sequence_name in test_sequences:
+        process_sequence(sequence_name, "test", "test")
+
+    print("\nDataset conversion completed!")
+    print(f"Train sequences: {len(splits['train'])}")
+    print(f"Validation sequences: {len(splits['val'])}")
+    print(f"Test sequences: {len(test_sequences)}")
+    print(f"Test sequence range: {test_sequences[0]} - {test_sequences[-1]}")
 
 
-    print("Dataset conversion completed!")
-
-
+if __name__ == "__main__":
+    main()
